@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tools Hub App</title>
+    
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* --------------------------------------------------
+           CORE VARIABLES & RESET
+           -------------------------------------------------- */
+        :root {
+            --primary: #00f2ff; /* Neon Cyan */
+            --secondary: #7000ff; /* Neon Purple */
+            --bg-dark: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-main: #ffffff;
+            --text-muted: #94a3b8;
+            --danger: #ff4757;
+            --success: #2ed573;
+            --nav-height: 65px;
+            --app-padding: 20px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(112, 0, 255, 0.2) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(0, 242, 255, 0.15) 0%, transparent 40%);
+            background-attachment: fixed;
+            color: var(--text-main);
+            height: 100vh;
+            overflow: hidden; /* App-like feel */
+        }
+
+        /* --------------------------------------------------
+           UTILITIES & ANIMATIONS
+           -------------------------------------------------- */
+        .hidden { display: none !important; }
+        .fade-in { animation: fadeIn 0.3s ease-out forwards; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Scrollbar hiding for clean UI */
+        ::-webkit-scrollbar { width: 0px; background: transparent; }
+
+        /* --------------------------------------------------
+           AUTH SCREEN
+           -------------------------------------------------- */
+        #auth-view {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: var(--bg-dark);
+            z-index: 2000;
+            padding: 30px;
+        }
+
+        .auth-card {
+            width: 100%;
+            max-width: 400px;
+            background: var(--card-bg);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+        }
+
+        .auth-logo { font-size: 3rem; color: var(--primary); margin-bottom: 10px; }
+        .auth-title { font-size: 1.5rem; margin-bottom: 20px; }
+        
+        .input-group { margin-bottom: 15px; text-align: left; }
+        .input-group label { display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 5px; }
+        .input-field {
+            width: 100%;
+            padding: 12px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            color: white;
+            outline: none;
+            transition: 0.3s;
+        }
+        .input-field:focus { border-color: var(--primary); }
+
+        .btn-primary {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(45deg, var(--secondary), var(--primary));
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0, 242, 255, 0.3);
+            margin-top: 10px;
+        }
+        .btn-primary:active { transform: scale(0.98); }
+
+        .auth-switch { margin-top: 15px; font-size: 0.9rem; color: var(--text-muted); }
+        .auth-switch span { color: var(--primary); cursor: pointer; text-decoration: underline; }
+
+        /* --------------------------------------------------
+           MAIN APP LAYOUT
+           -------------------------------------------------- */
+        #app-container {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Top Bar */
+        header {
+            padding: 15px var(--app-padding);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(10px);
+            z-index: 100;
+            position: sticky;
+            top: 0;
+            height: 60px;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .app-logo { font-size: 1.2rem; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 10px; }
+        .app-logo i { color: var(--primary); }
+
+        .header-actions { display: flex; gap: 15px; }
+        .icon-btn { position: relative; font-size: 1.2rem; color: var(--text-main); cursor: pointer; }
+        .badge {
+            position: absolute;
+            top: -5px; right: -5px;
+            background: var(--danger);
+            color: white;
+            font-size: 0.6rem;
+            width: 16px; height: 16px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 50%;
+        }
+
+        /* Views Container */
+        main {
+            flex: 1;
+            overflow-y: auto;
+            padding: var(--app-padding);
+            padding-bottom: calc(var(--nav-height) + 20px); /* Space for bottom nav */
+        }
+
+        .view-section { display: none; }
+        .view-section.active { display: block; animation: fadeIn 0.3s ease-out; }
+
+        /* --------------------------------------------------
+           COMPONENTS: CARDS, LISTS, TOOLS
+           -------------------------------------------------- */
+        /* Categories (Horizontal Scroll) */
+        .category-scroll {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        .cat-chip {
+            background: var(--card-bg);
+            border: 1px solid var(--glass-border);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .cat-chip.active {
+            background: var(--primary);
+            color: #000;
+            border-color: var(--primary);
+            font-weight: 600;
+        }
+
+        /* Tool Grid */
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .tool-card {
+            background: var(--card-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 15px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transition: 0.3s;
+            position: relative;
+        }
+        .tool-card:active { transform: scale(0.97); }
+
+        .tool-img {
+            width: 100%;
+            height: 100px;
+            object-fit: cover;
+            background: rgba(0,0,0,0.2);
+        }
+        .tool-content { padding: 12px; flex: 1; display: flex; flex-direction: column; }
+        .tool-cat { font-size: 0.7rem; color: var(--primary); text-transform: uppercase; letter-spacing: 0.5px; }
+        .tool-title { font-size: 1rem; font-weight: 600; margin: 5px 0; color: white; }
+        .tool-desc { font-size: 0.75rem; color: var(--text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 10px; }
+        .tool-btn { 
+            margin-top: auto;
+            background: rgba(255,255,255,0.1); 
+            text-align: center; 
+            padding: 8px; 
+            border-radius: 8px; 
+            font-size: 0.8rem; 
+            color: white; 
+            text-decoration: none; 
+        }
+
+        /* --------------------------------------------------
+           NOTIFICATION & PROFILE
+           -------------------------------------------------- */
+        .notif-item {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            border-left: 4px solid var(--primary);
+        }
+        .notif-title { font-weight: 600; font-size: 0.95rem; margin-bottom: 5px; }
+        .notif-msg { font-size: 0.85rem; color: var(--text-muted); }
+        .notif-time { font-size: 0.7rem; color: var(--text-muted); margin-top: 5px; text-align: right; }
+
+        .profile-header {
+            text-align: center;
+            padding: 30px 0;
+        }
+        .profile-avatar {
+            width: 80px; height: 80px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2rem; color: white;
+            margin: 0 auto 15px;
+        }
+        .profile-email { color: var(--text-muted); font-size: 0.9rem; }
+        
+        .menu-list { margin-top: 20px; }
+        .menu-item {
+            display: flex; align-items: center;
+            padding: 15px;
+            background: var(--card-bg);
+            margin-bottom: 10px;
+            border-radius: 12px;
+            color: white;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .menu-item i { width: 30px; color: var(--primary); }
+        .menu-item span { flex: 1; }
+
+        /* --------------------------------------------------
+           BOTTOM NAVIGATION
+           -------------------------------------------------- */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0; left: 0; width: 100%;
+            height: var(--nav-height);
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid var(--glass-border);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 100;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            width: 25%;
+            height: 100%;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .nav-item i { font-size: 1.3rem; margin-bottom: 4px; transition: 0.2s; }
+        .nav-item.active { color: var(--primary); }
+        .nav-item.active i { transform: translateY(-2px); }
+
+        /* --------------------------------------------------
+           POPUP & OVERLAYS
+           -------------------------------------------------- */
+        #popup-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 3000;
+            display: flex; align-items: center; justify-content: center;
+            padding: 20px;
+        }
+        .popup-card {
+            background: #1e293b;
+            border: 1px solid var(--primary);
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+            width: 100%; max-width: 350px;
+            box-shadow: 0 0 30px rgba(0, 242, 255, 0.2);
+        }
+        .popup-img { max-width: 100px; margin-bottom: 15px; }
+
+        #loading-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-dark); z-index: 5000;
+            display: flex; align-items: center; justify-content: center;
+            flex-direction: column;
+        }
+        .spinner {
+            width: 50px; height: 50px;
+            border: 4px solid rgba(255,255,255,0.1);
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        /* WhatsApp Floater */
+        .wa-float {
+            position: fixed;
+            bottom: 80px; right: 20px;
+            width: 55px; height: 55px;
+            background: #25D366;
+            color: white;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 28px;
+            box-shadow: 0 4px 15px rgba(37, 211, 102, 0.4);
+            z-index: 90;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .wa-float:active { transform: scale(0.9); }
+    </style>
+</head>
+<body>
+
+    <!-- LOADING SCREEN -->
+    <div id="loading-screen">
+        <div class="spinner"></div>
+        <p style="color: var(--text-muted); letter-spacing: 2px;">LOADING</p>
+    </div>
+
+    <!-- POPUP ANNOUNCEMENT -->
+    <div id="popup-overlay" class="hidden">
+        <div class="popup-card">
+            <div style="text-align: right;"><i class="fas fa-times" onclick="closePopup()" style="cursor:pointer;"></i></div>
+            <h3 id="popup-text" style="margin-bottom: 20px;">Welcome!</h3>
+            <button class="btn-primary" onclick="closePopup()">Got it</button>
+        </div>
+    </div>
+
+    <!-- AUTHENTICATION VIEW -->
+    <div id="auth-view">
+        <div class="auth-card fade-in">
+            <div class="auth-logo"><i class="fas fa-cubes"></i></div>
+            <h2 class="auth-title">Tools Hub</h2>
+            <form id="auth-form">
+                <div class="input-group">
+                    <label>Email Address</label>
+                    <input type="email" id="auth-email" class="input-field" placeholder="user@example.com" required>
+                </div>
+                <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" id="auth-pass" class="input-field" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="btn-primary" id="auth-btn">Log In</button>
+            </form>
+            <div class="auth-switch">
+                <p id="toggle-auth-text">New here? <span onclick="toggleAuthMode()">Create Account</span></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP INTERFACE -->
+    <div id="app-container" class="hidden">
+        
+        <!-- Header -->
+        <header>
+            <div class="app-logo">
+                <i class="fas fa-cubes"></i> Tools Hub
+            </div>
+            <div class="header-actions">
+                <div class="icon-btn" onclick="openWaLink()">
+                    <i class="fab fa-whatsapp"></i>
+                </div>
+                <div class="icon-btn" onclick="switchTab('notifications')">
+                    <i class="fas fa-bell"></i>
+                    <div id="notif-badge" class="badge hidden">0</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main id="main-content">
+            
+            <!-- HOME VIEW -->
+            <div id="view-home" class="view-section active">
+                <h3 style="margin-bottom: 15px;">Discover Tools</h3>
+                
+                <!-- Category Filter -->
+                <div class="category-scroll" id="category-list">
+                    <div class="cat-chip active" onclick="filterTools('all', this)">All</div>
+                    <!-- Categories injected by JS -->
+                </div>
+
+                <!-- Tools Grid -->
+                <div class="tools-grid" id="tools-container">
+                    <!-- Tools injected by JS -->
+                </div>
+            </div>
+
+            <!-- NOTIFICATIONS VIEW -->
+            <div id="view-notifications" class="view-section">
+                <h3 style="margin-bottom: 15px;">Notifications</h3>
+                <div id="notif-list">
+                    <!-- Notifications injected by JS -->
+                    <p style="text-align:center; color: var(--text-muted); margin-top: 50px;">No new notifications</p>
+                </div>
+            </div>
+
+            <!-- PROFILE VIEW -->
+            <div id="view-profile" class="view-section">
+                <div class="profile-header">
+                    <div class="profile-avatar"><i class="fas fa-user"></i></div>
+                    <h3 id="user-name-disp">User</h3>
+                    <p class="profile-email" id="user-email-disp">user@email.com</p>
+                </div>
+
+                <div class="menu-list">
+                    <div class="menu-item" onclick="shareApp()">
+                        <i class="fas fa-share-alt"></i> <span>Share App</span> <i class="fas fa-chevron-right" style="width: auto; font-size: 0.8rem;"></i>
+                    </div>
+                    <div class="menu-item" onclick="openWaLink()">
+                        <i class="fab fa-whatsapp"></i> <span>Join Channel</span> <i class="fas fa-chevron-right" style="width: auto; font-size: 0.8rem;"></i>
+                    </div>
+                    <div class="menu-item" onclick="logout()" style="border: 1px solid var(--danger); background: rgba(255, 71, 87, 0.1);">
+                        <i class="fas fa-sign-out-alt" style="color: var(--danger);"></i> <span style="color: var(--danger);">Log Out</span>
+                    </div>
+                </div>
+                <p style="text-align: center; margin-top: 30px; font-size: 0.7rem; color: var(--text-muted);">Version 1.0.0</p>
+            </div>
+
+        </main>
+
+        <!-- WhatsApp Floater -->
+        <div class="wa-float" onclick="openWaLink()">
+            <i class="fab fa-whatsapp"></i>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <nav class="bottom-nav">
+            <div class="nav-item active" onclick="switchTab('home')">
+                <i class="fas fa-home"></i> <span>Home</span>
+            </div>
+            <div class="nav-item" onclick="switchTab('notifications')">
+                <i class="fas fa-bell"></i> <span>Alerts</span>
+            </div>
+            <div class="nav-item" onclick="switchTab('profile')">
+                <i class="fas fa-user"></i> <span>Profile</span>
+            </div>
+        </nav>
+
+    </div>
+<!-- FIREBASE SDKs (Compat version for Vanilla JS usage) -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+
+    <script>
+        /**
+         * ------------------------------------------------------------------
+         * FIREBASE CONFIGURATION
+         * ------------------------------------------------------------------
+         * Replace with your actual Firebase Config from the Console
+         */
+        const firebaseConfig = {
+  apiKey: "AIzaSyA-OF1QPD4JholKo0nHxsyNjFOS6b18aw0",
+  authDomain: "vort3x-4f0c3.firebaseapp.com",
+  databaseURL: "https://vort3x-4f0c3-default-rtdb.firebaseio.com",
+  projectId: "vort3x-4f0c3",
+  storageBucket: "vort3x-4f0c3.firebasestorage.app",
+  messagingSenderId: "502568558614",
+  appId: "1:502568558614:web:ae3767771a5625b8539537",
+  measurementId: "G-L2TH606NYX"
+};
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+        
+        // Enable Offline Persistence for Firestore
+        db.enablePersistence().catch(err => {
+            if (err.code == 'failed-precondition') {
+                console.log('Multiple tabs open, persistence can only be enabled in one tab at a time.');
+            } else if (err.code == 'unimplemented') {
+                console.log('Browser does not support persistence');
+            }
+        });
+
+        /**
+         * ------------------------------------------------------------------
+         * APP STATE & VARIABLES
+         * ------------------------------------------------------------------
+         */
+        let currentUser = null;
+        let isLoginMode = true;
+        let allTools = [];
+        let whatsappUrl = "https://whatsapp.com"; // Default fallback
+
+        // DOM Elements
+        const loadingScreen = document.getElementById('loading-screen');
+        const authView = document.getElementById('auth-view');
+        const appContainer = document.getElementById('app-container');
+        const authForm = document.getElementById('auth-form');
+        const popupOverlay = document.getElementById('popup-overlay');
+        
+        /**
+         * ------------------------------------------------------------------
+         * AUTHENTICATION LOGIC
+         * ------------------------------------------------------------------
+         */
+        auth.onAuthStateChanged(async (user) => {
+            if (user) {
+                // Check if user is admin - Block access
+                const userDoc = await db.collection('users').doc(user.uid).get();
+                if (userDoc.exists && userDoc.data().role === 'admin') {
+                    alert("Admins must use the Admin Panel.");
+                    auth.signOut();
+                    return;
+                }
+
+                currentUser = user;
+                initApp(user);
+            } else {
+                currentUser = null;
+                showAuth();
+            }
+        });
+
+        function toggleAuthMode() {
+            isLoginMode = !isLoginMode;
+            document.querySelector('.auth-title').innerText = isLoginMode ? 'Tools Hub' : 'Create Account';
+            document.getElementById('auth-btn').innerText = isLoginMode ? 'Log In' : 'Sign Up';
+            document.getElementById('toggle-auth-text').innerHTML = isLoginMode 
+                ? 'New here? <span onclick="toggleAuthMode()">Create Account</span>'
+                : 'Have an account? <span onclick="toggleAuthMode()">Log In</span>';
+        }
+
+        authForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = document.getElementById('auth-email').value;
+            const pass = document.getElementById('auth-pass').value;
+            
+            toggleLoading(true);
+
+            if (isLoginMode) {
+                auth.signInWithEmailAndPassword(email, pass).catch(handleAuthError);
+            } else {
+                auth.createUserWithEmailAndPassword(email, pass)
+                    .then((cred) => {
+                        // Create User Doc
+                        return db.collection('users').doc(cred.user.uid).set({
+                            email: email,
+                            role: 'user',
+                            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                        });
+                    })
+                    .catch(handleAuthError);
+            }
+        });
+
+        function handleAuthError(error) {
+            toggleLoading(false);
+            alert(error.message);
+        }
+
+        function logout() {
+            if(confirm("Are you sure you want to log out?")) {
+                auth.signOut();
+            }
+        }
+
+        function showAuth() {
+            toggleLoading(false);
+            authView.classList.remove('hidden');
+            appContainer.classList.add('hidden');
+        }
+
+        /**
+         * ------------------------------------------------------------------
+         * APP INITIALIZATION & DATA FETCHING
+         * ------------------------------------------------------------------
+         */
+        async function initApp(user) {
+            authView.classList.add('hidden');
+            appContainer.classList.remove('hidden');
+            
+            // Set Profile Info
+            document.getElementById('user-email-disp').innerText = user.email;
+            document.getElementById('user-name-disp').innerText = user.email.split('@')[0];
+
+            // Load Settings (WhatsApp & Popup)
+            loadSettings();
+
+            // Load Tools
+            await loadTools();
+
+            // Load Notifications
+            loadNotifications();
+            
+            toggleLoading(false);
+        }
+
+        function toggleLoading(show) {
+            loadingScreen.style.display = show ? 'flex' : 'none';
+        }
+
+        /**
+         * ------------------------------------------------------------------
+         * CORE FEATURES: TOOLS, NOTIFICATIONS, SETTINGS
+         * ------------------------------------------------------------------
+         */
+        
+        // 1. SETTINGS (Popup & WhatsApp)
+        function loadSettings() {
+            // Try local cache first
+            const cachedSettings = localStorage.getItem('app_settings');
+            if (cachedSettings) applySettings(JSON.parse(cachedSettings));
+
+            db.collection('settings').doc('app_config').onSnapshot((doc) => {
+                if(doc.exists) {
+                    const data = doc.data();
+                    localStorage.setItem('app_settings', JSON.stringify(data));
+                    applySettings(data);
+                }
+            });
+        }
+
+        function applySettings(data) {
+            if (data.whatsappUrl) whatsappUrl = data.whatsappUrl;
+            
+            // Show Popup if enabled and not seen this session
+            if (data.popupEnabled && !sessionStorage.getItem('popupSeen')) {
+                document.getElementById('popup-text').innerText = data.popupMessage || "Welcome!";
+                popupOverlay.classList.remove('hidden');
+                sessionStorage.setItem('popupSeen', 'true');
+            }
+        }
+
+        function closePopup() {
+            popupOverlay.classList.add('hidden');
+        }
+
+        function openWaLink() {
+            window.open(whatsappUrl, '_blank');
+        }
+
+        // 2. TOOLS
+        async function loadTools() {
+            // Real-time listener for tools
+            db.collection('tools').where('isActive', '==', true).onSnapshot((snapshot) => {
+                allTools = [];
+                const categories = new Set(['all']);
+
+                snapshot.forEach(doc => {
+                    const tool = doc.data();
+                    tool.id = doc.id;
+                    allTools.push(tool);
+                    if(tool.category) categories.add(tool.category.toLowerCase());
+                });
+
+                renderCategories(Array.from(categories));
+                renderTools(allTools);
+            });
+        }
+
+        function renderCategories(cats) {
+            const container = document.getElementById('category-list');
+            container.innerHTML = '';
+            cats.forEach(cat => {
+                const isActive = cat === 'all' ? 'active' : '';
+                const html = `<div class="cat-chip ${isActive}" onclick="filterTools('${cat}', this)">${cat.toUpperCase()}</div>`;
+                container.innerHTML += html;
+            });
+        }
+
+        function filterTools(category, element) {
+            // Update UI chips
+            document.querySelectorAll('.cat-chip').forEach(el => el.classList.remove('active'));
+            element.classList.add('active');
+
+            // Filter Array
+            if (category === 'all') {
+                renderTools(allTools);
+            } else {
+                const filtered = allTools.filter(t => t.category.toLowerCase() === category);
+                renderTools(filtered);
+            }
+        }
+
+        function renderTools(toolsList) {
+            const container = document.getElementById('tools-container');
+            container.innerHTML = '';
+
+            toolsList.forEach(tool => {
+                // Fallback image
+                const img = tool.imageUrl || 'https://via.placeholder.com/300x150?text=No+Image';
+                
+                const card = `
+                    <div class="tool-card fade-in" onclick="openTool('${tool.link}', '${tool.id}')">
+                        <img src="${img}" class="tool-img" loading="lazy" alt="${tool.name}">
+                        <div class="tool-content">
+                            <div class="tool-cat">${tool.category}</div>
+                            <div class="tool-title">${tool.name}</div>
+                            <div class="tool-desc">${tool.description}</div>
+                            <div class="tool-btn">OPEN</div>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += card;
+            });
+        }
+
+        function openTool(link, id) {
+            // Analytics: Increment Click
+            if (id) {
+                db.collection('tools').doc(id).update({
+                    clicks: firebase.firestore.FieldValue.increment(1)
+                });
+            }
+            window.open(link, '_blank');
+        }
+
+        // 3. NOTIFICATIONS
+        function loadNotifications() {
+            db.collection('notifications').orderBy('timestamp', 'desc').limit(10).onSnapshot(snap => {
+                const list = document.getElementById('notif-list');
+                const badge = document.getElementById('notif-badge');
+                
+                if (snap.empty) return;
+
+                list.innerHTML = '';
+                let count = 0;
+                
+                // Simple logic: Highlight top 3 as "new" if loaded fresh
+                snap.forEach(doc => {
+                    const n = doc.data();
+                    const date = n.timestamp ? new Date(n.timestamp.seconds * 1000).toLocaleString() : '';
+                    list.innerHTML += `
+                        <div class="notif-item">
+                            <div class="notif-title">${n.title}</div>
+                            <div class="notif-msg">${n.message}</div>
+                            <div class="notif-time">${date}</div>
+                        </div>
+                    `;
+                    count++;
+                });
+
+                // Update badge (Example logic: show dot if notifications exist)
+                if (count > 0) {
+                    badge.innerText = count > 9 ? '9+' : count;
+                    badge.classList.remove('hidden');
+                }
+            });
+        }
+
+        /**
+         * ------------------------------------------------------------------
+         * NAVIGATION & UI HELPERS
+         * ------------------------------------------------------------------
+         */
+        function switchTab(tabName) {
+            // Hide all views
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+
+            // Show target
+            document.getElementById(`view-${tabName}`).classList.add('active');
+            
+            // Activate Nav Icon
+            const navIndex = tabName === 'home' ? 0 : tabName === 'notifications' ? 1 : 2;
+            document.querySelectorAll('.nav-item')[navIndex].classList.add('active');
+
+            // Hide badge on click
+            if(tabName === 'notifications') {
+                document.getElementById('notif-badge').classList.add('hidden');
+            }
+        }
+
+        function shareApp() {
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Tools Hub',
+                    text: 'Check out this amazing tools app!',
+                    url: window.location.href
+                });
+            } else {
+                alert("Share not supported on this browser.");
+            }
+        }
+
+    </script>
+</body>
+</html>
